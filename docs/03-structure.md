@@ -41,7 +41,7 @@ views/  →  components/  →  api/  →  http.js  →  backend
 - **views** — страницы. Собирают экран из компонентов, загружают данные.
 - **components** — кирпичики интерфейса. Не знают, на какой странице находятся.
 - **api** — только запросы к серверу, никакой разметки.
-- **utils** — чистые функции без Vue: форматирование, даты, формула.
+- **utils** — форматирование, даты, подписи статусов, обработка ошибок.
 
 ## `src/api/` — запросы к backend
 
@@ -52,6 +52,7 @@ views/  →  components/  →  api/  →  http.js  →  backend
 | `products.js`  | `getProducts`, `getProduct`, `createProduct`, `updateProduct`, `deleteProduct` | `/products`, `/products/{id}`                             |
 | `inventory.js` | `getInventoryList`, `getProductInventory`, `setProductInventory`               | `/inventory`, `/products/{id}/inventory`                  |
 | `sales.js`     | `getSales`, `getSalesSummary`, `findSale`, `saveSale`                          | `/sales`, `/sales/summary`, `/products/{id}/sales/{date}` |
+| `analytics.js` | `getDashboard`, `getRecommendations`                                           | `/dashboard`, `/recommendations`                         |
 
 ## `src/stores/auth.js` — состояние авторизации
 
@@ -66,14 +67,13 @@ views/  →  components/  →  api/  →  http.js  →  backend
 | `format.js`         | Форматирует даты (`02.11.2026`) и числа (`1 234,5`)                                               |
 | `dates.js`          | Сегодняшняя дата и «N дней назад» в формате `YYYY-MM-DD` по UTC                                   |
 | `params.js`         | Убирает пустые параметры запроса — backend отвечает 400 на `?q=`                                  |
-| `fetchAll.js`       | Загружает все страницы списка подряд (нужно для аналитики и справочников)                         |
-| `recommendation.js` | Формула рекомендаций, перенесённая из backend. См. [06-recommendations.md](06-recommendations.md) |
+| `fetchAll.js`       | Загружает страницы списка товаров для подписей на странице остатков                               |
+| `recommendationStatus.js` | Подписи статусов из [API рекомендаций](06-recommendations.md)                                |
 
 ## `src/composables/useAnalysis.js`
 
-Загружает параллельно все товары, остатки и продажи за 30 дней, считает для каждого товара
-рекомендацию и сортирует от самых срочных. Возвращает `rows`, `counts` (сколько товаров
-в каждом состоянии), `recommendations` (кому нужна закупка), `loading`, `error`, `load`.
+Загружает дашборд или страницу рекомендаций через `api/analytics.js`. Хранит результат и состояния
+загрузки, ожидания снимка и ошибки. При смене фильтра или уходе со страницы отменяет устаревший запрос.
 
 ## `src/components/` — компоненты
 
@@ -81,7 +81,7 @@ views/  →  components/  →  api/  →  http.js  →  backend
 | ---------------------- | -------------------------------------------------- | -------------------------------- |
 | `AppSidebar.vue`       | Боковое меню, имя пользователя, кнопка «Выйти»     | `App.vue`                        |
 | `AuthCard.vue`         | Рамка для страниц входа и регистрации (через слот) | Login, Register                  |
-| `AppPagination.vue`    | Кнопки «Назад / Вперёд» и счётчик записей          | Товары, Остатки, Продажи         |
+| `AppPagination.vue`    | Кнопки «Назад / Вперёд» и счётчик записей          | Товары, Остатки, Продажи, Рекомендации |
 | `ProductForm.vue`      | Форма SKU / название / категория                   | создание и редактирование товара |
 | `ProductInventory.vue` | Блок остатка в карточке товара                     | ProductDetail                    |
 | `ProductSales.vue`     | Блок продаж за 30 дней в карточке товара           | ProductDetail                    |

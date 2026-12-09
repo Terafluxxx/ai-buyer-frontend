@@ -1,77 +1,49 @@
-import { computed, ref } from 'vue'
-import { getProducts } from '../api/products'
-import { getInventoryList } from '../api/inventory'
-import { getSales } from '../api/sales'
-import { fetchAll } from '../utils/fetchAll'
-import { daysAgo } from '../utils/dates'
+import { onScopeDispose, ref, shallowRef } from 'vue'
 import { errorMessage } from '../utils/errors'
-import { calculateRecommendation } from '../utils/recommendation'
 
-// Порядок сортировки: сначала самые срочные товары
-const STATUS_ORDER = { CRITICAL: 0, NEED_PURCHASE: 1, NORMAL: 2, NO_SALES: 3 }
+const RETRY_DELAY = 1200
+const RETRIES = 5
 
-// Загружает товары, остатки и продажи и считает анализ по каждому товару.
-// Используется на дашборде и на странице рекомендаций.
-export function useAnalysis() {
-  // 30 завершённых дней: со вчерашнего дня на 30 дней назад
-  const period = { dateFrom: daysAgo(30), dateTo: daysAgo(1) }
-
-  const rows = ref([])
+export function useAnalysis(request) {
+  const result = shallowRef(null)
   const loading = ref(false)
+  const waiting = ref(false)
   const error = ref('')
+  let activeRequest
+  let retryTimer
 
-  async function load() {
-    loading.value = true
+  function cancel() {
+    clearTimeout(retryTimer)
+    activeRequest?.abort()
+  }
+
+  async function load(params = {}, retries = RETRIES) {
+    cancel()
+    activeRequest = new AbortController()
+    const { signal } = activeRequest
+    result.value = null
     error.value = ''
+    loading.value = true
+
     try {
-      // Три списка не зависят друг от друга — грузим параллельно
-      const [products, inventory, sales] = await Promise.all([
-        fetchAll(getProducts),
-        fetchAll(getInventoryList),
-        fetchAll(getSales, period),
-      ])
-
-      // Остаток по id товара
-      const stockByProduct = {}
-      for (const item of inventory) {
-        stockByProduct[item.productId] = item.quantity
-      }
-
-      // Сумма продаж за период по id товара
-      const salesByProduct = {}
-      for (const sale of sales) {
-        salesByProduct[sale.productId] = (salesByProduct[sale.productId] || 0) + sale.quantity
-      }
-
-      rows.value = products
-        .map((product) => {
-          const stock = stockByProduct[product.id] || 0
-          const sales30 = salesByProduct[product.id] || 0
-          return { product, stock, sales30, ...calculateRecommendation({ sales30, stock }) }
-        })
-        .sort(
-          (a, b) =>
-            STATUS_ORDER[a.status] - STATUS_ORDER[b.status] ||
-            (a.stockDays ?? 0) - (b.stockDays ?? 0)
-        )
+      const data = await request({ ...params, signal })
+      if (signal.aborted) return
+      result.value = data
+      waiting.value = false
     } catch (e) {
-      error.value = errorMessage(e)
+      if (signal.aborted) return
+      waiting.value = e.response?.status === 409 && e.response.data?.code === 'ANALYTICS_NOT_READY'
+      if (!waiting.value) {
+        error.value = errorMessage(e)
+      } else if (retries > 0) {
+        retryTimer = setTimeout(() => load(params, retries - 1), RETRY_DELAY)
+      }
     } finally {
-      loading.value = false
+      if (!signal.aborted) loading.value = false
     }
   }
 
-  // Количество товаров в каждом состоянии
-  const counts = computed(() => {
-    const result = { CRITICAL: 0, NEED_PURCHASE: 0, NORMAL: 0, NO_SALES: 0 }
-    for (const row of rows.value) {
-      result[row.status]++
-    }
-    return result
-  })
+  onScopeDispose(cancel)
 
-  // Товары, которым нужна закупка
-  const recommendations = computed(() => rows.value.filter((row) => row.recommendedQuantity > 0))
-
-  return { period, rows, counts, recommendations, loading, error, load }
+  return { result, loading, waiting, error, load }
 }

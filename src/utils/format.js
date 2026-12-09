@@ -22,3 +22,8 @@ export function formatNumber(value) {
   if (value === null || value === undefined) return '—'
   return Number(value).toLocaleString('ru-RU', { maximumFractionDigits: 2 })
 }
+
+export function formatMoney(value, currency) {
+  if (value === null || value === undefined) return '—'
+  return Number(value).toLocaleString('ru-RU', { style: 'currency', currency })
+}

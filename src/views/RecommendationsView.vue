@@ -1,58 +1,64 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
+import { getRecommendations } from '../api/analytics'
 import { useAnalysis } from '../composables/useAnalysis'
-import { STATUSES, DEFAULT_LEAD_DAYS } from '../utils/recommendation'
-import { formatDate, formatNumber } from '../utils/format'
+import { STATUSES } from '../utils/recommendationStatus'
+import { formatDate, formatMoney, formatNumber } from '../utils/format'
+import AppPagination from '../components/AppPagination.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 
-const { period, rows, recommendations, loading, error, load } = useAnalysis()
+const { result, loading, waiting, error, load } = useAnalysis(getRecommendations)
 
-// Фильтр: только товары к закупке или конкретное состояние
 const filter = ref('PURCHASE')
-// id товара, у которого раскрыто объяснение
 const expanded = ref(null)
 
-const visibleRows = computed(() => {
-  if (filter.value === 'PURCHASE') return recommendations.value
-  if (filter.value === 'ALL') return rows.value
-  return rows.value.filter((row) => row.status === filter.value)
-})
+function loadPage(page = 0, snapshotId) {
+  const onlyPurchasable = filter.value === 'PURCHASE'
+  const status = onlyPurchasable || filter.value === 'ALL' ? undefined : filter.value
+  expanded.value = null
+  return load({ page, snapshotId, onlyPurchasable, status })
+}
 
 function toggle(id) {
   expanded.value = expanded.value === id ? null : id
 }
 
-onMounted(load)
+onMounted(loadPage)
+watch(filter, () => loadPage())
 </script>
 
 <template>
   <div class="page-header">
     <div>
       <h1>Рекомендации</h1>
-      <p class="muted">
-        Анализ по продажам за {{ formatDate(period.dateFrom) }} — {{ formatDate(period.dateTo) }}
+      <p v-if="result" class="muted">
+        Продажи за период {{ formatDate(result.snapshot.periodFrom) }} —
+        {{ formatDate(result.snapshot.periodTo) }}
       </p>
     </div>
     <div class="row">
-      <select v-model="filter">
+      <select v-model="filter" aria-label="Фильтр рекомендаций">
         <option value="PURCHASE">Нужна закупка</option>
         <option value="ALL">Все товары</option>
         <option v-for="(label, status) in STATUSES" :key="status" :value="status">
           {{ label }}
         </option>
       </select>
-      <button class="btn" :disabled="loading" @click="load">Обновить</button>
+      <button class="btn" :disabled="loading" @click="loadPage()">Обновить</button>
     </div>
   </div>
 
-  <p class="alert alert-info">
-    Поставщики пока не подключены, поэтому используется срок поставки по умолчанию —
-    {{ DEFAULT_LEAD_DAYS }} дней, а стоимость закупки не рассчитывается.
-  </p>
   <p v-if="error" class="alert alert-error">{{ error }}</p>
+  <p v-else-if="waiting" class="alert alert-info" role="status">
+    Сервер готовит первый расчёт. Чтобы проверить готовность, нажмите «Обновить».
+  </p>
+  <p v-else-if="loading" class="empty" role="status">Загружаем рекомендации…</p>
 
-  <section class="card">
-    <div class="table-wrap">
+  <section v-else-if="result" class="card">
+    <p v-if="result.snapshot.isStale" class="alert alert-info">
+      Показан предыдущий расчёт. Нажмите «Обновить», чтобы загрузить новый снимок.
+    </p>
+    <div v-if="result.items.length" class="table-wrap">
       <table>
         <thead>
           <tr>
@@ -64,18 +70,19 @@ onMounted(load)
             <th class="num">Точка заказа</th>
             <th class="num">Целевой запас</th>
             <th class="num">Купить, шт.</th>
+            <th class="num">Стоимость</th>
             <th></th>
           </tr>
         </thead>
         <tbody>
-          <template v-for="row in visibleRows" :key="row.product.id">
+          <template v-for="row in result.items" :key="row.id">
             <tr>
               <td>
-                <RouterLink :to="`/products/${row.product.id}`">{{ row.product.name }}</RouterLink>
-                <div class="muted small">{{ row.product.sku }}</div>
+                <RouterLink :to="`/products/${row.productId}`">{{ row.productName }}</RouterLink>
+                <div class="muted small">{{ row.sku }}</div>
               </td>
               <td><StatusBadge :status="row.status" /></td>
-              <td class="num">{{ row.stock }}</td>
+              <td class="num">{{ row.currentStock }}</td>
               <td class="num">{{ formatNumber(row.averageDailySales) }}</td>
               <td class="num">{{ formatNumber(row.stockDays) }}</td>
               <td class="num">{{ formatNumber(row.reorderPoint) }}</td>
@@ -83,24 +90,30 @@ onMounted(load)
               <td class="num">
                 <strong>{{ row.recommendedQuantity }}</strong>
               </td>
+              <td class="num">
+                {{ formatMoney(row.estimatedCost, result.snapshot.policy.currency) }}
+              </td>
               <td>
-                <button class="btn btn-small" @click="toggle(row.product.id)">
-                  {{ expanded === row.product.id ? 'Скрыть' : 'Почему?' }}
+                <button class="btn btn-small" @click="toggle(row.id)">
+                  {{ expanded === row.id ? 'Скрыть' : 'Почему?' }}
                 </button>
               </td>
             </tr>
-            <!-- Объяснение рекомендации (FR-13) -->
-            <tr v-if="expanded === row.product.id" class="reason-row">
-              <td colspan="9">{{ row.reason }}</td>
+            <tr v-if="expanded === row.id" class="reason-row">
+              <td colspan="10">{{ row.reason }}</td>
             </tr>
           </template>
         </tbody>
       </table>
-      <div v-if="!loading && visibleRows.length === 0" class="empty">
-        Нет товаров в этой категории
-      </div>
-      <div v-if="loading" class="empty">Считаем…</div>
     </div>
+    <div v-else class="empty">Нет товаров по этому фильтру</div>
+
+    <AppPagination
+      :page="result.page"
+      :total-pages="result.totalPages"
+      :total-elements="result.totalElements"
+      @change="loadPage($event, result.snapshot.id)"
+    />
   </section>
 </template>
 
