@@ -21,7 +21,7 @@ export default mergeConfig(
 
         // Ключевые модули, для которых собираем покрытие
         include: [
-          'src/utils/recommendation.js',
+          'src/utils/recommendationStatus.js',
           'src/utils/params.js',
           'src/utils/fetchAll.js',
           'src/utils/errors.js',

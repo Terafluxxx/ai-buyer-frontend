@@ -1,5 +1,5 @@
 <script setup>
-import { STATUSES } from '../utils/recommendation'
+import { STATUSES } from '../utils/recommendationStatus'
 
 // Цветная метка состояния товара
 defineProps({
