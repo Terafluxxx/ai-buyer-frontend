@@ -101,6 +101,8 @@ onMounted(async () => {
               <form class="inline-form" @submit.prevent="onSave(row)">
                 <input
                   v-model.number="edits[row.productId]"
+                  :aria-label="'Остаток, шт. — ' + (products[row.productId]?.name || row.productId)"
+                  max="2147483647"
                   type="number"
                   min="0"
                   step="1"

@@ -59,7 +59,15 @@ onMounted(load)
       <form class="row" @submit.prevent="onSave">
         <div class="field">
           <label for="quantity">Новое количество</label>
-          <input id="quantity" v-model.number="quantity" type="number" min="0" step="1" required />
+          <input
+            id="quantity"
+            v-model.number="quantity"
+            type="number"
+            min="0"
+            max="2147483647"
+            step="1"
+            required
+          />
         </div>
         <button class="btn btn-primary" :disabled="saving">Сохранить</button>
       </form>

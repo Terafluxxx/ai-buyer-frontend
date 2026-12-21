@@ -1,5 +1,6 @@
 <script setup>
 import { onMounted, ref, watch } from 'vue'
+import { getRoute } from '../api/purchases'
 import { getRecommendations } from '../api/analytics'
 import { useAnalysis } from '../composables/useAnalysis'
 import { STATUSES } from '../utils/recommendationStatus'
@@ -23,7 +24,15 @@ function toggle(id) {
   expanded.value = expanded.value === id ? null : id
 }
 
-onMounted(loadPage)
+const canCreate = ref(false)
+onMounted(async () => {
+  await loadPage()
+  try {
+    canCreate.value = (await getRoute()).role !== 'MANAGER'
+  } catch {
+    canCreate.value = false
+  }
+})
 watch(filter, () => loadPage())
 </script>
 
@@ -94,9 +103,26 @@ watch(filter, () => loadPage())
                 {{ formatMoney(row.estimatedCost, result.snapshot.policy.currency) }}
               </td>
               <td>
-                <button class="btn btn-small" @click="toggle(row.id)">
-                  {{ expanded === row.id ? 'Скрыть' : 'Почему?' }}
-                </button>
+                <div class="recommendation-actions">
+                  <RouterLink
+                    v-if="
+                      canCreate &&
+                      row.recommendedQuantity > 0 &&
+                      row.supplierId &&
+                      !result.snapshot.isStale
+                    "
+                    class="btn btn-small btn-primary"
+                    :to="{ path: '/purchases/new', query: { recommendation: row.id } }"
+                    >Создать заявку</RouterLink
+                  >
+                  <button
+                    class="btn btn-small"
+                    :aria-expanded="expanded === row.id"
+                    @click="toggle(row.id)"
+                  >
+                    {{ expanded === row.id ? 'Скрыть' : 'Почему?' }}
+                  </button>
+                </div>
               </td>
             </tr>
             <tr v-if="expanded === row.id" class="reason-row">
@@ -120,6 +146,16 @@ watch(filter, () => loadPage())
 <style scoped>
 .small {
   font-size: 12px;
+}
+
+.recommendation-actions {
+  display: grid;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.recommendation-actions .btn {
+  justify-content: center;
 }
 
 .reason-row td {

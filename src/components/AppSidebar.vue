@@ -1,5 +1,6 @@
 <script setup>
 import { useRouter } from 'vue-router'
+import NotificationMenu from './NotificationMenu.vue'
 import { logout } from '../api/auth'
 import { auth, clearSession } from '../stores/auth'
 
@@ -9,6 +10,7 @@ const router = useRouter()
 const links = [
   { to: '/dashboard', label: 'Дашборд' },
   { to: '/recommendations', label: 'Рекомендации' },
+  { to: '/purchases', label: 'Заявки' },
   { to: '/products', label: 'Товары' },
   { to: '/inventory', label: 'Остатки' },
   { to: '/sales', label: 'Продажи' },
@@ -36,6 +38,7 @@ async function onLogout() {
       </RouterLink>
     </nav>
 
+    <NotificationMenu />
     <div class="user">
       <div class="user-name">{{ auth.user?.name }}</div>
       <div class="muted">{{ auth.company?.name }}</div>
@@ -56,6 +59,7 @@ async function onLogout() {
   position: sticky;
   top: 0;
   height: 100vh;
+  overflow-y: auto;
 }
 
 .logo {

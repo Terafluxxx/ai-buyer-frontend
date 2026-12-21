@@ -3,4 +3,6 @@ import App from './App.vue'
 import router from './router'
 import './assets/main.css'
 
-createApp(App).use(router).mount('#app')
+const app = createApp(App).use(router)
+// Не монтируем закрытое меню до завершения первого перехода.
+router.isReady().then(() => app.mount('#app'))
