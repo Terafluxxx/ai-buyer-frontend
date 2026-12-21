@@ -1,5 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { isLoggedIn } from '../stores/auth'
+import PurchasesView from '../views/PurchasesView.vue'
+import PurchaseView from '../views/PurchaseView.vue'
+import NewPurchaseView from '../views/NewPurchaseView.vue'
 import LoginView from '../views/LoginView.vue'
 import RegisterView from '../views/RegisterView.vue'
 import ProfileView from '../views/ProfileView.vue'
@@ -13,6 +16,9 @@ import RecommendationsView from '../views/RecommendationsView.vue'
 // meta.public = true — страница доступна без входа
 const routes = [
   { path: '/', redirect: '/dashboard' },
+  { path: '/purchases', component: PurchasesView },
+  { path: '/purchases/new', component: NewPurchaseView },
+  { path: '/purchases/:id(\\d+)', component: PurchaseView },
   { path: '/dashboard', component: DashboardView },
   { path: '/recommendations', component: RecommendationsView },
   { path: '/login', component: LoginView, meta: { public: true } },

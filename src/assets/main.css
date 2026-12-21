@@ -4,15 +4,15 @@
   --surface: #ffffff;
   --border: #e5e7eb;
   --text: #111827;
-  --muted: #6b7280;
+  --muted: #525d70;
   --primary: #4f46e5;
   --primary-hover: #4338ca;
   --primary-soft: #eef2ff;
-  --danger: #dc2626;
+  --danger: #ba1c1c;
   --danger-soft: #fef2f2;
-  --warning: #d97706;
+  --warning: #924b04;
   --warning-soft: #fffbeb;
-  --success: #059669;
+  --success: #047154;
   --success-soft: #ecfdf5;
   --radius: 10px;
   --shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
@@ -75,7 +75,27 @@ h2 {
 }
 
 /* Кнопки */
+.pill {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 20px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.field-error {
+  color: var(--danger);
+  font-size: 13px;
+}
+:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
 .btn {
+  min-height: 36px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -147,7 +167,6 @@ select {
 
 input:focus,
 select:focus {
-  outline: none;
   border-color: var(--primary);
   box-shadow: 0 0 0 3px var(--primary-soft);
 }
@@ -161,6 +180,8 @@ select:focus {
 }
 
 .row .field {
+  max-width: 100%;
+  min-width: 0;
   margin-bottom: 0;
 }
 

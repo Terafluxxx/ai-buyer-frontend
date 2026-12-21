@@ -2,7 +2,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { createProduct, getProducts } from '../api/products'
-import { errorMessage } from '../utils/errors'
+import { errorMessage, fieldErrors } from '../utils/errors'
 import { formatDateTime } from '../utils/format'
 import AppPagination from '../components/AppPagination.vue'
 import ProductForm from '../components/ProductForm.vue'
@@ -25,6 +25,7 @@ const error = ref('')
 const showForm = ref(false)
 const saving = ref(false)
 const formError = ref('')
+const fields = ref({})
 
 async function load(page = 0) {
   loading.value = true
@@ -53,12 +54,14 @@ function resetFilters() {
 
 async function onCreate(product) {
   saving.value = true
+  fields.value = {}
   formError.value = ''
   try {
     const created = await createProduct(product)
     // После создания сразу открываем карточку нового товара
     router.push(`/products/${created.id}`)
   } catch (e) {
+    fields.value = fieldErrors(e)
     formError.value = errorMessage(e)
   } finally {
     saving.value = false
@@ -83,6 +86,7 @@ onMounted(load)
     <h2>Новый товар</h2>
     <p v-if="formError" class="alert alert-error">{{ formError }}</p>
     <ProductForm
+      :fields="fields"
       submit-label="Создать"
       :loading="saving"
       @submit="onCreate"
@@ -97,8 +101,13 @@ onMounted(load)
         <input id="q" v-model="filters.q" placeholder="SKU или название" />
       </div>
       <div class="field">
-        <label for="category">Категория</label>
-        <input id="category" v-model="filters.category" placeholder="Точное название" />
+        <label for="filter-category">Категория</label>
+        <input
+          id="filter-category"
+          v-model="filters.category"
+          maxlength="255"
+          placeholder="Точное название"
+        />
       </div>
       <div class="field">
         <label for="sort">Сортировка</label>
@@ -132,7 +141,11 @@ onMounted(load)
             @click="router.push(`/products/${product.id}`)"
           >
             <td>{{ product.sku }}</td>
-            <td>{{ product.name }}</td>
+            <td>
+              <RouterLink :to="`/products/${product.id}`" @click.stop>{{
+                product.name
+              }}</RouterLink>
+            </td>
             <td>{{ product.category || '—' }}</td>
             <td class="muted">{{ formatDateTime(product.createdAt) }}</td>
           </tr>

@@ -24,7 +24,7 @@ ai-buyer-frontend/
 ## Как приложение запускается
 
 1. Браузер открывает `index.html`. В нём есть `<div id="app">` и подключение `src/main.js`.
-2. `main.js` создаёт Vue-приложение из `App.vue`, подключает роутер и стили, монтирует всё в `#app`.
+2. `main.js` создаёт Vue-приложение из `App.vue`, подключает роутер и стили, ждёт `router.isReady()` и монтирует приложение в `#app`.
 3. `App.vue` смотрит на текущий маршрут: для входа и регистрации показывает только страницу,
    для остальных — боковое меню и страницу справа.
 4. Роутер выбирает нужную страницу из `views/`, страница при появлении (`onMounted`)
@@ -45,14 +45,15 @@ views/  →  components/  →  api/  →  http.js  →  backend
 
 ## `src/api/` — запросы к backend
 
-| Файл           | Функции                                                                        | Эндпоинты                                                 |
-| -------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------- |
-| `http.js`      | общий экземпляр axios, перехватчики                                            | —                                                         |
-| `auth.js`      | `register`, `login`, `logout`, `getMe`, `getCurrentCompany`                    | `/auth/*`, `/companies/current`                           |
-| `products.js`  | `getProducts`, `getProduct`, `createProduct`, `updateProduct`, `deleteProduct` | `/products`, `/products/{id}`                             |
-| `inventory.js` | `getInventoryList`, `getProductInventory`, `setProductInventory`               | `/inventory`, `/products/{id}/inventory`                  |
-| `sales.js`     | `getSales`, `getSalesSummary`, `findSale`, `saveSale`                          | `/sales`, `/sales/summary`, `/products/{id}/sales/{date}` |
-| `analytics.js` | `getDashboard`, `getRecommendations`                                           | `/dashboard`, `/recommendations`                         |
+| Файл           | Функции                                                                        | Эндпоинты                                                                                                                     |
+| -------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `http.js`      | общий экземпляр axios, перехватчики                                            | —                                                                                                                             |
+| `auth.js`      | `register`, `login`, `logout`, `getMe`, `getCurrentCompany`                    | `/auth/*`, `/companies/current`                                                                                               |
+| `products.js`  | `getProducts`, `getProduct`, `createProduct`, `updateProduct`, `deleteProduct` | `/products`, `/products/{id}`                                                                                                 |
+| `inventory.js` | `getInventoryList`, `getProductInventory`, `setProductInventory`               | `/inventory`, `/products/{id}/inventory`                                                                                      |
+| `sales.js`     | `getSales`, `getSalesSummary`, `findSale`, `saveSale`                          | `/sales`, `/sales/summary`, `/products/{id}/sales/{date}`                                                                     |
+| `purchases.js` | Маршрут, заявки, решения, уведомления, поставщики и предложения                | `/purchase-routes/current`, `/purchases`, `/notifications`, `/suppliers`, `/products/{id}/suppliers`, `/recommendations/{id}` |
+| `analytics.js` | `getDashboard`, `getRecommendations`                                           | `/dashboard`, `/recommendations`                                                                                              |
 
 ## `src/stores/auth.js` — состояние авторизации
 
@@ -61,14 +62,15 @@ views/  →  components/  →  api/  →  http.js  →  backend
 
 ## `src/utils/` — вспомогательные функции
 
-| Файл                | Что делает                                                                                        |
-| ------------------- | ------------------------------------------------------------------------------------------------- |
-| `errors.js`         | Превращает ошибку от backend (`SKU_ALREADY_EXISTS` и т.п.) в понятный русский текст               |
-| `format.js`         | Форматирует даты (`02.11.2026`) и числа (`1 234,5`)                                               |
-| `dates.js`          | Сегодняшняя дата и «N дней назад» в формате `YYYY-MM-DD` по UTC                                   |
-| `params.js`         | Убирает пустые параметры запроса — backend отвечает 400 на `?q=`                                  |
-| `fetchAll.js`       | Загружает страницы списка товаров для подписей на странице остатков                               |
-| `recommendationStatus.js` | Подписи статусов из [API рекомендаций](06-recommendations.md)                                |
+| Файл                      | Что делает                                                                          |
+| ------------------------- | ----------------------------------------------------------------------------------- |
+| `purchases.js`            | Вывод состояния закупки и подписей по идентификатору                                |
+| `errors.js`               | Превращает ошибку от backend (`SKU_ALREADY_EXISTS` и т.п.) в понятный русский текст |
+| `format.js`               | Форматирует даты (`02.11.2026`) и числа (`1 234,5`)                                 |
+| `dates.js`                | Сегодняшняя дата и «N дней назад» в формате `YYYY-MM-DD` по UTC                     |
+| `params.js`               | Убирает пустые параметры запроса — backend отвечает 400 на `?q=`                    |
+| `fetchAll.js`             | Загружает страницы списка товаров для подписей на странице остатков                 |
+| `recommendationStatus.js` | Подписи статусов из [API рекомендаций](06-recommendations.md)                       |
 
 ## `src/composables/useAnalysis.js`
 
@@ -77,17 +79,17 @@ views/  →  components/  →  api/  →  http.js  →  backend
 
 ## `src/components/` — компоненты
 
-| Компонент              | Что это                                            | Где используется                 |
-| ---------------------- | -------------------------------------------------- | -------------------------------- |
-| `AppSidebar.vue`       | Боковое меню, имя пользователя, кнопка «Выйти»     | `App.vue`                        |
-| `AuthCard.vue`         | Рамка для страниц входа и регистрации (через слот) | Login, Register                  |
+| Компонент              | Что это                                            | Где используется                       |
+| ---------------------- | -------------------------------------------------- | -------------------------------------- |
+| `AppSidebar.vue`       | Боковое меню, имя пользователя, кнопка «Выйти»     | `App.vue`                              |
+| `AuthCard.vue`         | Рамка для страниц входа и регистрации (через слот) | Login, Register                        |
 | `AppPagination.vue`    | Кнопки «Назад / Вперёд» и счётчик записей          | Товары, Остатки, Продажи, Рекомендации |
-| `ProductForm.vue`      | Форма SKU / название / категория                   | создание и редактирование товара |
-| `ProductInventory.vue` | Блок остатка в карточке товара                     | ProductDetail                    |
-| `ProductSales.vue`     | Блок продаж за 30 дней в карточке товара           | ProductDetail                    |
-| `SaleForm.vue`         | Форма «продажи за день»                            | ProductSales, SalesView          |
-| `SalesTable.vue`       | Таблица продаж                                     | ProductSales, SalesView          |
-| `StatusBadge.vue`      | Цветная метка состояния товара                     | Дашборд, Рекомендации            |
+| `ProductForm.vue`      | Форма SKU / название / категория                   | создание и редактирование товара       |
+| `ProductInventory.vue` | Блок остатка в карточке товара                     | ProductDetail                          |
+| `ProductSales.vue`     | Блок продаж за 30 дней в карточке товара           | ProductDetail                          |
+| `SaleForm.vue`         | Форма «продажи за день»                            | ProductSales, SalesView                |
+| `SalesTable.vue`       | Таблица продаж                                     | ProductSales, SalesView                |
+| `StatusBadge.vue`      | Цветная метка состояния товара                     | Дашборд, Рекомендации                  |
 
 ## `src/views/` — страницы
 
